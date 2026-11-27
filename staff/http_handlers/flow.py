@@ -80,7 +80,8 @@ async def flow_endpoint(
             "user_id": str(data.user_id),
             "req_type": req_type,
             "alert_rcpt": data.alert_rcpt,
-            "mcp_manager": request.app.state.mcp_manager
+            "mcp_manager": request.app.state.mcp_manager,
+            "cipher_suite": request.app.state.cipher_suite,
         }}
 
         async with graph_lock:

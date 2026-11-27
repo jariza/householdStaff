@@ -22,7 +22,7 @@ class LLMEngine(AnswerEngine):
             self._model_pools[engine_type] = {
                  # Prepare models
                 "llms": [
-                    ChatGoogleGenerativeAI(model=name, api_key=api_key, temperature=0.2, max_retries=1)
+                    ChatGoogleGenerativeAI(model=name, api_key=api_key, temperature=0.2, max_retries=1, timeout=30)
                     for name in model_names
                 ],
                 # Current model index
@@ -42,6 +42,7 @@ class LLMEngine(AnswerEngine):
 
         for idx in order:
             try:
+                logger.debug(f"Sending request to model {llms[idx].model}...")
                 llm = llms[idx]
                 if tools:
                     llm = llm.bind_tools(tools)

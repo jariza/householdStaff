@@ -51,6 +51,10 @@ for handler in logging.getLogger().handlers:
     handler.addFilter(telegram_token_filter)
 logger = logging.getLogger(__name__)
 
+# Logging configuration
+logging.getLogger("httpx").setLevel(getattr(logging, LOG_LEVEL, logging.INFO))
+logging.getLogger("httpcore").setLevel(getattr(logging, LOG_LEVEL, logging.INFO))
+
 # Sends text to Butler and receives the full answer (concatenated output from FastAPI SSE)
 async def get_full_response_from_butler(user_input: str) -> str:
     accumulated_text = []

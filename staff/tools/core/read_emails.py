@@ -59,8 +59,12 @@ def read_emails(sender: list[str], config: RunnableConfig, store: Annotated[Base
     """
 
     user_id = config.get("configurable", {}).get("user_id")
-    config = json.loads(tool_config_load(user_id, "read_emails", False, store))
-    mail_pass = tool_config_load(user_id, "read_emails", True, store)
+    raw_config = tool_config_load(user_id, "read_emails", False, store)
+    mail_pass = tool_config_load(user_id, "read_emails", True, store, config)
+    if raw_config is None or mail_pass is None:
+        return "ERROR: Configuration not found"
+
+    config = json.loads(raw_config)
 
     if all(key in config for key in ["host", "user", "port"]):
         host = config["host"]
@@ -71,9 +75,11 @@ def read_emails(sender: list[str], config: RunnableConfig, store: Annotated[Base
         return "ERROR: Wrong configuration format."
 
     try:
+        logger.debug("Connecting to %s:%s, user %s", host, port, user)
         with imaplib.IMAP4_SSL(host, int(port)) as M:
-            logger.debug("Reading emails from %s", sender)
             M.login(user, mail_pass)
+
+            logger.debug("Reading emails from %s", sender)
 
             # Open INBOX
             status, _ = M.select()
