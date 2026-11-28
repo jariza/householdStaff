@@ -201,12 +201,39 @@ python main.py
 
 ## 📡 API Endpoints Summary
 
-The backend (`staff`) exposes several core FastAPI routes:
+The backend (`staff`) exposes endpoints for interacting with the multi-agent system and persistence store.
 
-* **`POST /chat`**: Main SSE streaming endpoint for user interactions with the Butler graph.
-* **`POST /alert`**: Endpoint for background/scheduled triggers. Allows proactive notifications sent directly via `tgNotif`.
-* **`POST /consolidate-memory`**: Triggers the `MemoryConsolidator` agent to analyze past conversations (>24h) and extract persistent long-term memories.
-* **`GET|PUT|DELETE /store/*`**: Full CRUD interface for inspecting and managing namespaced records in the store.
+### Multiagent System Endpoints
+
+* **`POST /chat`**: Main SSE streaming endpoint for conversing with the `Butler` agent.
+  * **Body:** `user_input` (`str`, required) — text sent by the user. `user_id` (`int`, optional, default `1`) — ID of the user using the service.
+* **`POST /alert`**: Triggers proactive notifications from background processes.
+  * **Body:** `alert_rcpt` (`str`, required) — target agent for the alert (must exist in `graph.builder.nodes` and allowed in `ValidAlertAgents`). `user_input` (`str`, required) — message or context. `user_id` (`int`, optional, default `1`) — ID of the affected user.
+* **`POST /consolidate-memory`**: Runs the `MemoryConsolidator` agent to review conversations older than 24 hours and extract long-term memories.
+  * **Body:** `user_id` (`int`, optional, default `1`) — ID of the user whose memory is consolidated.
+
+### Store CRUD Endpoints
+
+* **`GET /store/namespaces`**: Returns the list of namespaces present in the store, joined with `/`.
+  * **Parameters:** none.
+* **`GET /store/all`**: Full/paginated listing of items across namespaces in the store.
+  * **Query (optional):** `limit` (`1`–`100`, default `20`), `offset` (greater than or equal to `0`, default `0`).
+* **`GET /store/item`**: Fetches a single item from the store by namespace and key (redacting protected tool config values).
+  * **Query (required):** `namespace` (list of three `str`), `key` (key within the store namespace).
+* **`PUT /store`**: Creates or updates an item in the store (encrypting string values when the 3rd namespace segment matches the protected subnamespace).
+  * **Body (required):** `namespace` (list of three `str`), `texto` — text content to store.
+  * **Body (optional):** `key` (key within the store namespace; auto-generates UUIDv4 if omitted).
+* **`DELETE /store/item`**: Deletes a specific item from the store by namespace and key.
+  * **Query (required):** `namespace` (list of three `str`), `key` (key within the store namespace).
+
+### Telegram Notifier Endpoint (`tgNotif`)
+
+The outbound notification service (`tgNotif`) exposes a single endpoint to push messages to Telegram:
+
+* **`POST /notify`**: Sends a notification message to the configured `DESTINATION_CHAT_ID`.
+  * **Body:**
+    * `message` (`str`, required) — notification text to send.
+    * `silent_notification` (`bool`, optional, default `false`) — sends the message silently (`disable_notification` in Telegram) when set to `true`.
 
 ---
 

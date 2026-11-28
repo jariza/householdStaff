@@ -10,9 +10,8 @@ from fastapi.responses import StreamingResponse
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.base import BaseStore
 from langgraph.types import Command
-from pydantic import BaseModel, Field, field_validator
-
 from long_term_memory import store_or_update_long_term_memory
+from pydantic import BaseModel, Field, field_validator
 
 from .common import ensure_state_initialized, get_graph, get_store
 
@@ -39,7 +38,7 @@ async def dispatch_notification(message: str, notifier_url: str):
 ValidAlertAgents = Literal["butler", "gardener"]
 
 class ChatRequest(BaseModel):
-    user_input: str | None = Field(default=None, description = "Request text")
+    user_input: str | None = Field(default=None, description="Request text")
     user_id: int = Field(default=1, description="User ID") # Always 1 until multiuser is considered and implemented
     alert_rcpt: str | None = Field(default=None, description="Recipient agent in case of alert")
 
@@ -68,10 +67,17 @@ async def flow_endpoint(
             raise HTTPException(status_code=400, detail="alert_rcpt is required when calling /alert")
         if data.alert_rcpt not in set(graph.builder.nodes.keys()):
             raise HTTPException(status_code=400, detail=f"Invalid alert_rcpt {data.alert_rcpt}")
+        if not data.user_input or not data.user_input.strip():
+            raise HTTPException(status_code=400, detail="user_input is required when calling /alert")
         req_type = "alert"
     elif request.url.path.endswith("/consolidate-memory"):
+        data.alert_rcpt = None
+        data.user_input = None
         req_type = "consolidate-memory"
     else:
+        if not data.user_input or not data.user_input.strip():
+            raise HTTPException(status_code=400, detail="user_input is required when calling /chat")
+        data.alert_rcpt = None
         req_type = "user"
 
     async def event_generator():
@@ -115,7 +121,7 @@ async def flow_endpoint(
                                 data_payload = json.dumps({"content": last_msg_text})
                                 yield f"data: {data_payload}\n\n"
 
-            # If this request came from a cronjob and the LLM generated a response, send it as a notification
+            # If this request came from an alert and the LLM generated a response, send it as a notification
             if req_type == "alert" and butler_messages:
                 full_response = "\n\n".join(butler_messages)
                 background_tasks.add_task(dispatch_notification, full_response, request.app.state.notifier_url)

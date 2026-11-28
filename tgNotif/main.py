@@ -3,6 +3,7 @@
 
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -10,6 +11,16 @@ import httpx
 from dotenv import dotenv_values
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
+
+
+# Redact Telegram Bot API tokens in URLs
+class TelegramTokenFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = record.getMessage()
+        message = re.sub(r"(https://api\.telegram\.org/bot)[^/\s]+", r"\1***REDACTED***", message)
+        record.msg = message
+        record.args = ()
+        return True
 
 # Load and check configuration
 CONFIG_DIR = Path(os.getenv("CONFIG_DIR", "config"))
@@ -24,6 +35,9 @@ if not DESTINATION_CHAT_ID or not TOKEN:
 
 # Instantiate logger
 logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO))
+for handler in logging.getLogger().handlers:
+    telegram_token_filter = TelegramTokenFilter()
+    handler.addFilter(telegram_token_filter)
 logger = logging.getLogger(__name__)
 
 # Create HTTP client in lifespan
@@ -46,8 +60,9 @@ class NotificationRequest(BaseModel):
 async def send_notification(payload: NotificationRequest, request: Request):
     client = request.app.state.http_client
     try:
+        print(DESTINATION_CHAT_ID)
         response = await client.post("/sendMessage", json={
-            "CHAT_ID": DESTINATION_CHAT_ID,
+            "chat_id": DESTINATION_CHAT_ID,
             "text": payload.message,
             "disable_notification": payload.silent_notification
         })

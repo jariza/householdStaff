@@ -58,7 +58,7 @@ def router_after_user(state: AgentsState, config: RunnableConfig) -> str:
     if req_type == "consolidate-memory":
         return "memoryConsolidator"
     elif req_type == "alert":
-        alert_rcpt = config.get("configurable", {}).get("req_type", "alert_rcpt")
+        alert_rcpt = config.get("configurable", {}).get("alert_rcpt")
         if alert_rcpt in set(get_args(ValidAlertAgents)):
             return alert_rcpt
         else:

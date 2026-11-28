@@ -5,7 +5,6 @@ from typing import Annotated, Any
 from cryptography.fernet import Fernet
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-
 from tools import TOOLS_CONFIG_NAMESPACE, TOOLS_PROTECTED_SUBNAMESPACE
 
 router = APIRouter(prefix="/store", tags=["Store CRUD"])

@@ -74,7 +74,7 @@ async def store_or_update_long_term_memory(new_info: str, memory_namespace, olla
     else:
         logger.debug("Looks new")
         # There is nothing related in the long term memory
-        store.put(
+        await store.aput(
             namespace = memory_namespace,
             key = str(uuid.uuid4()),
             value={"texto": new_info}
