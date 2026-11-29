@@ -20,8 +20,8 @@ async def store_or_update_long_term_memory(new_info: str, memory_namespace, olla
     logger.debug("Processing new info: %s. Namespace: %s", new_info, memory_namespace)
 
     current_memory_results = await store.asearch(memory_namespace, query=new_info, limit=1)
-    
-    if current_memory_results and current_memory_results[0].score is not None and current_memory_results[0].score >= 0.75:
+    print(current_memory_results)
+    if current_memory_results and current_memory_results[0].score is not None and current_memory_results[0].score >= 0.5:
         logger.debug("Found something related")
 
         # There is something similar in the long term memory, we'll update it

@@ -102,7 +102,8 @@ class MemoryConsolidator(BaseAgent):
                 recent_messages_txt ="\n".join(recent_messages_list)
 
                 # Get the memory
-                current_memory = await store.asearch((1, agent))
+                user_id = config.get("configurable", {}).get("user_id")
+                current_memory = await store.asearch(("longterm", user_id, agent))
                 current_memory_text = "\n".join(f"- {memory.value['texto']}" for memory in current_memory)
 
                 # Adding system prompt directly here since this request will be executed only once per agent
@@ -118,6 +119,7 @@ class MemoryConsolidator(BaseAgent):
                 consolidation_prompt = prompt_template.format(self.system_prompt, current_memory_text, recent_messages_txt)
                 consolidation_prompt_msg = HumanMessage(content=consolidation_prompt, name="memoryConsolidator")
 
+                logger.debug("Sending prompt to LLM...")
                 response = await self.engine.ainvoke(EngineType.NORMAL, "memoryConsolidator", [consolidation_prompt_msg])
                 if response.content:
                     writer({
@@ -125,5 +127,7 @@ class MemoryConsolidator(BaseAgent):
                         "agent": agent,
                         "new_info": response.content,
                     })
+            else:
+                logger.debug("No old messages found")
 
         return updates

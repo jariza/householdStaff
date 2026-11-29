@@ -28,6 +28,14 @@ class TelegramTokenFilter(logging.Filter):
         record.args = ()
         return True
 
+# Send "HTTP Request: POST https" logs from httpx from INFO to DEBUG level
+class GetUpdatesToDebugFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        if "/getUpdates" in record.getMessage():
+            record.levelno = logging.DEBUG
+            record.levelname = "DEBUG"
+        return True
+
 # Load and check configuration
 CONFIG_DIR = Path(os.getenv("CONFIG_DIR", "config"))
 config = dotenv_values(CONFIG_DIR / ".env")
@@ -46,13 +54,18 @@ with open("messages.json", "r", encoding="utf-8") as f:
 
 # Instantiate logger
 logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO))
+get_updates_filter = GetUpdatesToDebugFilter()
+telegram_token_filter = TelegramTokenFilter()
 for handler in logging.getLogger().handlers:
-    telegram_token_filter = TelegramTokenFilter()
+    handler.setLevel(getattr(logging, LOG_LEVEL, logging.INFO))
+    handler.addFilter(get_updates_filter)
     handler.addFilter(telegram_token_filter)
 logger = logging.getLogger(__name__)
 
 # Logging configuration
-logging.getLogger("httpx").setLevel(getattr(logging, LOG_LEVEL, logging.INFO))
+httpx_logger = logging.getLogger("httpx")
+httpx_logger.setLevel(getattr(logging, LOG_LEVEL, logging.INFO))
+httpx_logger.addFilter(GetUpdatesToDebugFilter())
 logging.getLogger("httpcore").setLevel(getattr(logging, LOG_LEVEL, logging.INFO))
 
 # Sends text to Butler and receives the full answer (concatenated output from FastAPI SSE)

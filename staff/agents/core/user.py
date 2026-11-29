@@ -3,7 +3,6 @@ from datetime import UTC, datetime
 from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
-
 from state import AgentsState, log_agent_state
 
 
@@ -18,8 +17,9 @@ class UserInput:
 
         user_input = interrupt("Usuario")
 
-        # If it's not user request type just pass the flow to the router
-        if not config.get("configurable", {}).get("req_type", "user"):
+        # Avoid HumanMessage with empty content
+        req_type = config.get("configurable", {}).get("req_type", "user")
+        if req_type == "consolidate-memory" or not req_type or not str(user_input).strip():
             return {}
 
         # It it's not memory consolidation send a message to the butler

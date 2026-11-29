@@ -114,4 +114,12 @@ class ButlerAgent(BaseAgent):
     async def dynamic_tools_node(self, state: AgentsState, config: RunnableConfig):
         active_tools = await self._get_active_tools(state["mcpServersInUseByButler"], config)
         executor = ToolNode(active_tools, messages_key="messagesButler")
-        return await executor.ainvoke(state, config)
+
+        result = await executor.ainvoke(state, config)
+
+        messages = result.get("messagesButler", []) if isinstance(result, dict) else result
+        for msg in messages:
+            if hasattr(msg, "additional_kwargs") and "created_at" not in msg.additional_kwargs:
+                msg.additional_kwargs["created_at"] = datetime.now(UTC).isoformat()
+
+        return result
