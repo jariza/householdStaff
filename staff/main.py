@@ -11,7 +11,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from graph import build_graph
 from http_handlers import flow_router, long_term_memory_crud_router
-from langchain_community.embeddings import FastEmbedEmbeddings
 from langchain_core.tools import BaseTool
 from mcp_catalog import MCPSessionManager, populate_mcp_catalog
 from persistence import create_persistence_resources
@@ -43,9 +42,6 @@ logging.basicConfig(
 )
 logging.getLogger("aiosqlite").setLevel(LOG_LEVEL_AIOSQLITE)
 
-# Prepare store embeddings
-store_embeddings = FastEmbedEmbeddings(model_name=STORE_EMBEDDINGS_MODEL)
-
 # Execution context
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -60,7 +56,7 @@ async def lifespan(app: FastAPI):
         elif FORCED_PERSISTENCE == "db":
             persist_memory = False
 
-        checkpointer, store = await create_persistence_resources(stack, store_embeddings, persist_memory, DATA_DIR)
+        checkpointer, store = await create_persistence_resources(stack, STORE_EMBEDDINGS_MODEL, persist_memory, DATA_DIR)
 
         # dict with available tools
         available_tools = [func for name, func in tools.__dict__.items() if isinstance(func, BaseTool) and not name.startswith("_")]

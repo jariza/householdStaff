@@ -1,6 +1,5 @@
 fastapi
 fastembed
-langchain-community
 langchain-google-genai
 langchain-mcp-adapters
 langchain-ollama

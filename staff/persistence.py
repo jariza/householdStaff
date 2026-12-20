@@ -1,12 +1,27 @@
 from pathlib import Path
 
+from fastembed import TextEmbedding
+
+
+# Load embedding models and offers an adapter
+def _build_embed_fn(model_name: str):
+    model = TextEmbedding(model_name=model_name)
+
+    def embed_documents(texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        return [vec.tolist() for vec in model.embed(texts)]
+
+    return embed_documents
 
 # Persistence resources creation
 # stack, stack that manages the lifecycle of async resources
 # embeddings, embeddings to use in the store
 # persis_memory, if True persis to memory
 # data_dir, data dir
-async def create_persistence_resources(stack, embeddings, persist_memory, data_dir: Path):
+async def create_persistence_resources(stack, embeddings_model: str, persist_memory: bool, data_dir: Path):
+    embed_fn = _build_embed_fn(embeddings_model)
+
     if persist_memory:
         from langgraph.checkpoint.memory import InMemorySaver
         from langgraph.store.memory import InMemoryStore
@@ -14,7 +29,7 @@ async def create_persistence_resources(stack, embeddings, persist_memory, data_d
 
         store = InMemoryStore(
             index={
-                "embed": embeddings.embed_documents,
+                "embed": embed_fn.embed_documents,
                 "dims": 384,
                 "fields": ["texto", "description"]
             }
@@ -32,7 +47,7 @@ async def create_persistence_resources(stack, embeddings, persist_memory, data_d
             AsyncSqliteStore.from_conn_string(
                 str(data_dir / "langgraph_store.db"),
                 index={
-                    "embed": embeddings.embed_documents,
+                    "embed": embed_fn.embed_documents,
                     "dims": 384,
                     "fields": ["texto", "description"]
                 }
