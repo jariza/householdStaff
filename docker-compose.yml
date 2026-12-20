@@ -12,6 +12,9 @@ services:
     volumes:
       - ./config/staff:/config:ro
       - ./data/staff:/data
+    user: "1000:1000"
+    security_opt:
+          - no-new-privileges:true
 
   tgnotif:
     build: ./tgNotif
@@ -21,6 +24,9 @@ services:
       CONFIG_DIR: /config
     volumes:
       - ./config/tgNotif:/config:ro
+    user: "1000:1000"
+    security_opt:
+          - no-new-privileges:true
 
   tgrecv:
     build: ./tgRecv
@@ -30,3 +36,6 @@ services:
       CONFIG_DIR: /config
     volumes:
       - ./config/tgRecv:/config:ro
+    user: "1000:1000"
+    security_opt:
+          - no-new-privileges:true
