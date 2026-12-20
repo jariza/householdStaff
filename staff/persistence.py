@@ -29,7 +29,7 @@ async def create_persistence_resources(stack, embeddings_model: str, persist_mem
 
         store = InMemoryStore(
             index={
-                "embed": embed_fn.embed_documents,
+                "embed": embed_fn,
                 "dims": 384,
                 "fields": ["texto", "description"]
             }
@@ -47,7 +47,7 @@ async def create_persistence_resources(stack, embeddings_model: str, persist_mem
             AsyncSqliteStore.from_conn_string(
                 str(data_dir / "langgraph_store.db"),
                 index={
-                    "embed": embed_fn.embed_documents,
+                    "embed": embed_fn,
                     "dims": 384,
                     "fields": ["texto", "description"]
                 }
