@@ -2,11 +2,12 @@ import logging
 from datetime import UTC, datetime
 from textwrap import dedent
 
-from engines import EngineType
 from langchain_core.messages import HumanMessage, RemoveMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_stream_writer
 from langgraph.store.base import BaseStore
+
+from engines import EngineType
 from state import AgentsState, log_agent_state, retrieve_older_than_24h
 
 from ..base import BaseAgent
@@ -61,6 +62,7 @@ class MemoryConsolidator(BaseAgent):
         if butler_messages:
             time_last_message = datetime.fromisoformat(butler_messages[-1].additional_kwargs.get("created_at"))
             seconds_since_last_message = (datetime.now(UTC) - time_last_message).total_seconds()
+
             if seconds_since_last_message < 60*30:
                 logger.info("Memory consolidation skipped, less than 30 minutes since last message.")
                 return {}
@@ -83,7 +85,6 @@ class MemoryConsolidator(BaseAgent):
 
             # Get the messages and remove them from the state
             old_messages = retrieve_older_than_24h(state.get(f"messages{agent.capitalize()}", []))
-
             if old_messages:
                 recent_messages_list = []
                 for message in old_messages:
@@ -97,7 +98,7 @@ class MemoryConsolidator(BaseAgent):
                     else:
                         role = message.type
                     updates[f"messages{agent.capitalize()}"].append(RemoveMessage(id=message.id))
-                    recent_messages_list.append(f"{role}: {message.content}")
+                    recent_messages_list.append(f"{role}: {self.engine.extract_text(message)}")
 
                 recent_messages_txt ="\n".join(recent_messages_list)
 
@@ -125,7 +126,7 @@ class MemoryConsolidator(BaseAgent):
                     writer({
                         "type": "memory_update",
                         "agent": agent,
-                        "new_info": response.content,
+                        "new_info": self.engine.extract_text(response),
                     })
             else:
                 logger.debug("No old messages found")
