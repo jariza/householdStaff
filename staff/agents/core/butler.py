@@ -2,11 +2,12 @@ import logging
 from datetime import UTC, datetime
 from textwrap import dedent
 
-from engines import EngineType
 from langchain_core.messages import SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.prebuilt import ToolNode
 from langgraph.store.base import BaseStore
+
+from engines import EngineType
 from mcp_catalog import search_server_mcp_catalog
 from state import AgentsState, log_agent_state
 
@@ -65,7 +66,15 @@ class ButlerAgent(BaseAgent):
 
         # Clean MCP in use if previous message was more than 30 minutes ago
         if len(state["messagesButler"]) > 2:
-            time_last_message = datetime.fromisoformat(state["messagesButler"][-2].additional_kwargs.get("created_at"))
+            created_at = state["messagesButler"][-2].additional_kwargs.get("created_at")
+            try:
+                time_last_message = datetime.fromisoformat(created_at) if created_at else datetime.min
+            except (ValueError, TypeError):
+                time_last_message = datetime.min
+
+            if time_last_message.tzinfo is None:
+                time_last_message = time_last_message.replace(tzinfo=UTC)
+
             seconds_since_last_message = (datetime.now(UTC) - time_last_message).total_seconds()
             if seconds_since_last_message > 60*30:
                 logger.debug("MCP serversin used cleaned up")

@@ -10,8 +10,9 @@ from fastapi.responses import StreamingResponse
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.base import BaseStore
 from langgraph.types import Command
-from long_term_memory import store_or_update_long_term_memory
 from pydantic import BaseModel, Field, field_validator
+
+from long_term_memory import store_or_update_long_term_memory
 
 from .common import ensure_state_initialized, get_graph, get_store
 
